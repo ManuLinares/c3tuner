@@ -44,36 +44,36 @@ jobs:
           mkdir -p dist
           tar -czvf dist/c3tuner-linux-x86_64.tar.gz -C build c3tuner
 
-      # - name: Get current month
-      #   id: get-date
-      #   run: echo "month=$(/bin/date -u '+%Y-%m')" >> $GITHUB_OUTPUT
-      #   shell: bash
+      - name: Get current month
+        id: get-date
+        run: echo "month=$(/bin/date -u '+%Y-%m')" >> $GITHUB_OUTPUT
+        shell: bash
 
-      # - name: Cache C3 SDKs
-      #   id: cache-sdks
-      #   uses: actions/cache@v6
-      #   with:
-      #     path: ~/.cache/c3
-      #     key: c3-android-sdk-${{ runner.os }}-${{ steps.get-date.outputs.month }}
-      #     restore-keys: |
-      #       c3-android-sdk-${{ runner.os }}-
+      - name: Cache C3 SDKs
+        id: cache-sdks
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/c3
+          key: c3-android-sdk-${{ runner.os }}-${{ steps.get-date.outputs.month }}
+          restore-keys: |
+            c3-android-sdk-${{ runner.os }}-
 
-      # - name: Fetch Android NDK
-      #   if: steps.cache-sdks.outputs.cache-hit != 'true'
-      #   run: c3c fetch-sdk android --accept-license
+      - name: Fetch Android NDK
+        if: steps.cache-sdks.outputs.cache-hit != 'true'
+        run: c3c fetch-sdk android --accept-license
 
-      # - name: Setup Android SDK Paths
-      #   run: |
-      #     BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-      #     ANDROID_JAR_FILE=$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)
-      #     sudo mkdir -p /opt/android-sdk/build-tools /opt/android-sdk/platforms/android-37.2
-      #     sudo ln -s "$BUILD_TOOLS_DIR" /opt/android-sdk/build-tools/37.0.0
-      #     sudo ln -s "$ANDROID_JAR_FILE" /opt/android-sdk/platforms/android-37.2/android.jar
+      - name: Setup Android SDK Paths
+        run: |
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          ANDROID_JAR_FILE=$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)
+          sudo mkdir -p /opt/android-sdk/build-tools /opt/android-sdk/platforms/android-37.2
+          sudo ln -s "$BUILD_TOOLS_DIR" /opt/android-sdk/build-tools/37.0.0
+          sudo ln -s "$ANDROID_JAR_FILE" /opt/android-sdk/platforms/android-37.2/android.jar
 
-      # - name: Build Android APK
-      #   run: |
-      #     c3c build apk --trust=full
-      #     cp build/c3tuner.apk dist/c3tuner.apk
+      - name: Build Android APK
+        run: |
+          c3c build apk --trust=full
+          cp build/c3tuner.apk dist/c3tuner.apk
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
