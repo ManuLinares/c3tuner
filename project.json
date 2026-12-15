@@ -18,7 +18,8 @@
 			"name": "c3tuner",
 			"type": "dynamic-lib",
 			"target": "android-aarch64",
-			"android-api": 29
+			"android-api": 29,
+			"opt": "O2"
 		},
 		"apk": {
 			"type": "prepare",

@@ -1,5 +1,5 @@
 module tuner::analysis;
-import std::math, tuner;
+import std::math, std::collections::list, tuner;
 
 <* Runs pitch detection on overlapping windows of a sample stream. *>
 struct Detector
@@ -12,6 +12,7 @@ struct Detector
 	PitchResult[2] results;
 	int current;
 	FrequencyEvaluator evaluator;
+	List{float} string_frequencies;
 }
 
 fn void Detector.init(&self, Settings settings, TuningConfig config, int sample_rate)
@@ -27,6 +28,19 @@ fn void Detector.init(&self, Settings settings, TuningConfig config, int sample_
 		r.init(n);
 	}
 	self.evaluator.init(settings, config);
+	self.string_frequencies.init(mem);
+	self.configure(config);
+}
+
+fn void Detector.configure(&self, TuningConfig config)
+{
+	self.evaluator.configure(config);
+	Scale scale = { config.reference_frequency };
+	self.string_frequencies.clear();
+	foreach (s : config.instrument.strings)
+	{
+		self.string_frequencies.push(scale.frequency(s.index()));
+	}
 }
 
 fn void Detector.free(&self)
@@ -37,6 +51,7 @@ fn void Detector.free(&self)
 	{
 		r.free();
 	}
+	self.string_frequencies.free();
 	*self = {};
 }
 
@@ -58,7 +73,7 @@ macro void Detector.@feed(&self, float[] samples; @on_pitch(Evaluation e, PitchR
 		PitchResult* previous = &self.results[self.current];
 		self.current ^= 1;
 		PitchResult* r = &self.results[self.current];
-		self.finder.detect(self.window, self.next_sample_index - n, r, previous);
+		self.finder.detect(self.window, self.next_sample_index - n, r, previous, self.string_frequencies.array_view());
 		if (r.frequency() > 0) @on_pitch(self.evaluator.evaluate(r), r);
 		self.window[:n - self.hop] = self.window[self.hop..];
 		self.filled = n - self.hop;

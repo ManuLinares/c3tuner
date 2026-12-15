@@ -10,14 +10,16 @@ const int AAUDIO_SHARING_MODE_SHARED            = 1;
 const int AAUDIO_PERFORMANCE_MODE_LOW_LATENCY   = 12;
 const int AAUDIO_INPUT_PRESET_VOICE_RECOGNITION = 6;
 const long READ_TIMEOUT_NS                      = 500_000_000;
+<* Holds the input that arrives while the reader analyses a window. *>
+const int BUFFER_CAPACITY_FRAMES                = 32768;
 
 extern fn int create_stream_builder(AAudioStreamBuilder** builder) @cname("AAudio_createStreamBuilder");
 extern fn void builder_set_direction(AAudioStreamBuilder* builder, int direction) @cname("AAudioStreamBuilder_setDirection");
-extern fn void builder_set_sample_rate(AAudioStreamBuilder* builder, int sample_rate) @cname("AAudioStreamBuilder_setSampleRate");
 extern fn void builder_set_channel_count(AAudioStreamBuilder* builder, int channels) @cname("AAudioStreamBuilder_setChannelCount");
 extern fn void builder_set_format(AAudioStreamBuilder* builder, int format) @cname("AAudioStreamBuilder_setFormat");
 extern fn void builder_set_sharing_mode(AAudioStreamBuilder* builder, int mode) @cname("AAudioStreamBuilder_setSharingMode");
 extern fn void builder_set_performance_mode(AAudioStreamBuilder* builder, int mode) @cname("AAudioStreamBuilder_setPerformanceMode");
+extern fn void builder_set_buffer_capacity(AAudioStreamBuilder* builder, int frames) @cname("AAudioStreamBuilder_setBufferCapacityInFrames");
 extern fn void builder_set_input_preset(AAudioStreamBuilder* builder, int preset) @cname("AAudioStreamBuilder_setInputPreset");
 extern fn int builder_open_stream(AAudioStreamBuilder* builder, AAudioStream** stream) @cname("AAudioStreamBuilder_openStream");
 extern fn int builder_delete(AAudioStreamBuilder* builder) @cname("AAudioStreamBuilder_delete");
@@ -42,18 +44,19 @@ fn void? check(int result, String what) @local
 	return CAPTURE_OPEN_FAILED~;
 }
 
-fn void? Capture.open(&self, int sample_rate)
+<* Opens at the device's native rate. *>
+fn void? Capture.open(&self)
 {
 	AAudioStreamBuilder* builder;
 	check(create_stream_builder(&builder), "create builder")!;
 	defer builder_delete(builder);
 	builder_set_direction(builder, AAUDIO_DIRECTION_INPUT);
-	builder_set_sample_rate(builder, sample_rate);
 	builder_set_channel_count(builder, 1);
 	builder_set_format(builder, AAUDIO_FORMAT_PCM_FLOAT);
 	builder_set_sharing_mode(builder, AAUDIO_SHARING_MODE_SHARED);
 	builder_set_performance_mode(builder, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
 	builder_set_input_preset(builder, AAUDIO_INPUT_PRESET_VOICE_RECOGNITION);
+	builder_set_buffer_capacity(builder, BUFFER_CAPACITY_FRAMES);
 	check(builder_open_stream(builder, &self.stream), "open stream")!;
 	defer catch self.close();
 	check(stream_request_start(self.stream), "start")!;

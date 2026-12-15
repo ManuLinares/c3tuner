@@ -1,5 +1,5 @@
 module tuner::dsp;
-import std::math, std::collections::list;
+import std::math, std::collections::list, tuner;
 
 const float FREQUENCY_MIN = 16;
 const float FREQUENCY_MAX = 16000;
@@ -17,6 +17,13 @@ const SequenceParas SEQUENCE = {
 	.allowed_frequency_change = 0.1f,
 	.lockin_length = 2,
 };
+
+<* Base divisors tried to correct a series found one or more harmonics too high. *>
+const int[*] SUBHARMONIC_DIVISORS = { 2, 3, 4 };
+<* How many times more spectrum energy a subharmonic series must explain to replace the found one. *>
+const float SUBHARMONIC_MIN_ENERGY_GAIN = 1.5f;
+<* How close a subharmonic must be to an expected fundamental to be tried. *>
+const float SUBHARMONIC_CAPTURE_CENTS = 100;
 
 const HarmonicFinderParas HARMONIC_SEARCH = {
 	.allowed_tolerance = 0.1f,
@@ -104,6 +111,7 @@ struct PitchFinder
 	float[] padded;
 	Complexf[] padded_spectrum;
 	HarmonicList candidates;
+	HarmonicList subharmonics;
 }
 
 <*
@@ -120,6 +128,7 @@ fn void PitchFinder.init(&self, sz window_size, int sample_rate)
 	self.fft.init(window_size);
 	self.padded_fft.init(2 * window_size);
 	self.candidates.init(mem);
+	self.subharmonics.init(mem);
 }
 
 fn void PitchFinder.free(&self)
@@ -129,17 +138,18 @@ fn void PitchFinder.free(&self)
 	mem::free(self.padded);
 	mem::free(self.padded_spectrum);
 	self.candidates.free();
+	self.subharmonics.free();
 	*self = {};
 }
 
 <*
- Detect the pitch of `samples`, which start at sample `start_index` of the stream. `previous` is
- the result of the preceding window, or a fresh result for the first one.
+ Detect the pitch of `samples`, starting at stream sample `start_index`.
  @param [&inout] result
- @param [&in] previous
+ @param [&in] previous : "Result of the preceding window"
+ @param fundamentals : "Expected fundamentals, e.g. open strings; harmonics of them are corrected down"
  @require samples.len * 2 == self.padded.len
 *>
-fn void PitchFinder.detect(&self, float[] samples, sz start_index, PitchResult* result, PitchResult* previous)
+fn void PitchFinder.detect(&self, float[] samples, sz start_index, PitchResult* result, PitchResult* previous, float[] fundamentals = {})
 {
 	result.start_index = start_index;
 	result.autocorrelation_frequency = 0;
@@ -190,9 +200,33 @@ fn void PitchFinder.detect(&self, float[] samples, sz start_index, PitchResult* 
 		finder.best_matching_harmonics(proposal, HARMONIC_SEARCH.check_range, &result.harmonics, &self.candidates);
 	}
 
-	Harmonic[] harmonics = result.harmonics.array_view();
-	result.harmonics_frequency = weighted_base_frequency(harmonics, result.spectrum_squared);
-	result.energy = harmonics_energy(harmonics, result.spectrum_squared);
+	result.energy = harmonics_energy(result.harmonics.array_view(), result.spectrum_squared);
+	if (fundamentals.len && !result.harmonics.is_empty())
+	{
+		float found_base = weighted_base_frequency(result.harmonics.array_view(), result.spectrum_squared);
+		foreach (divisor : SUBHARMONIC_DIVISORS)
+		{
+			float base = found_base / divisor;
+			float fundamental = 0;
+			foreach (f : fundamentals)
+			{
+				if (math::abs(music::ratio_to_cents(base / f)) <= SUBHARMONIC_CAPTURE_CENTS) fundamental = f;
+			}
+			if (fundamental == 0) continue;
+			Harmonic? initial = finder.initial_harmonic(base);
+			if (catch initial) continue;
+			self.subharmonics.clear();
+			finder.complete_harmonics(initial, &self.subharmonics);
+			float series_base = weighted_base_frequency(self.subharmonics.array_view(), result.spectrum_squared);
+			if (math::abs(music::ratio_to_cents(series_base / fundamental)) > SUBHARMONIC_CAPTURE_CENTS) continue;
+			HarmonicsEnergy energy = harmonics_energy(self.subharmonics.array_view(), result.spectrum_squared);
+			if (energy.relative < SUBHARMONIC_MIN_ENERGY_GAIN * result.energy.relative) continue;
+			result.harmonics.clear();
+			result.harmonics.add_all(&self.subharmonics);
+			result.energy = energy;
+		}
+	}
+	result.harmonics_frequency = weighted_base_frequency(result.harmonics.array_view(), result.spectrum_squared);
 
 	float frequency = result.frequency();
 	if (continued && previous_frequency > 0 && math::abs(frequency - previous_frequency) / previous_frequency < SEQUENCE.allowed_frequency_change)

@@ -1,8 +1,6 @@
 module tuner::app;
 import std::thread, std::collections::list, tuner;
 
-const int SAMPLE_RATE = 44100;
-
 <* Captures audio and runs the detector on its own thread; the UI thread takes the evaluations. *>
 struct Engine
 {
@@ -34,7 +32,7 @@ fn int capture_loop(void* arg) @local
 			self.config_changed = false;
 		};
 		if (!running) break;
-		if (config_changed) self.detector.evaluator.configure(config);
+		if (config_changed) self.detector.configure(config);
 		if (catch self.capture.read(block)) break;
 		self.detector.@feed(block; Evaluation e, PitchResult* r)
 		{
@@ -50,7 +48,7 @@ fn int capture_loop(void* arg) @local
 fn void? Engine.start(&self, Settings settings, TuningConfig config)
 {
 	*self = {};
-	self.capture.open(SAMPLE_RATE)!;
+	self.capture.open()!;
 	defer catch self.capture.close();
 	self.lock.init()!;
 	defer catch self.lock.destroy();

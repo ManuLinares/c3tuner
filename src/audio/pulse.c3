@@ -21,6 +21,7 @@ struct PaBufferAttr
 
 const CInt PA_STREAM_RECORD    = 2;
 const CInt PA_SAMPLE_FLOAT32LE = 5;
+const int SAMPLE_RATE          = 48000;
 
 extern fn PaSimple* pa_simple_new(ZString server, ZString name, CInt dir, ZString dev, ZString stream_name, PaSampleSpec* ss, void* map, PaBufferAttr* attr, CInt* error);
 extern fn void pa_simple_free(PaSimple* s);
@@ -35,10 +36,10 @@ struct Capture
 	int rate;
 }
 
-fn void? Capture.open(&self, int sample_rate)
+fn void? Capture.open(&self)
 {
-	PaSampleSpec spec = { PA_SAMPLE_FLOAT32LE, (uint)sample_rate, 1 };
-	uint fragment     = (uint)(sample_rate / 50) * float::size;
+	PaSampleSpec spec = { PA_SAMPLE_FLOAT32LE, SAMPLE_RATE, 1 };
+	uint fragment     = (uint)(SAMPLE_RATE / 50) * float::size;
 	PaBufferAttr attr = { uint::max, uint::max, uint::max, uint::max, fragment };
 	CInt error;
 	self.stream = pa_simple_new(null, "c3tuner", PA_STREAM_RECORD, null, "Tuner input", &spec, null, &attr, &error);
@@ -47,7 +48,7 @@ fn void? Capture.open(&self, int sample_rate)
 		io::eprintfn("PulseAudio: %s", pa_strerror(error));
 		return CAPTURE_OPEN_FAILED~;
 	}
-	self.rate = sample_rate;
+	self.rate = SAMPLE_RATE;
 }
 
 fn int Capture.sample_rate(&self) => self.rate;
