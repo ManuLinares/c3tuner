@@ -8,9 +8,9 @@ typedef ALooper = void;
 struct ANativeActivity
 {
 	ANativeActivityCallbacks* callbacks;
-	void* vm;
-	void* env;
-	void* clazz;
+	JavaVm* vm;
+	JniEnv* env;
+	JObject* clazz;
 	ZString internal_data_path;
 	ZString external_data_path;
 	int sdk_version;
