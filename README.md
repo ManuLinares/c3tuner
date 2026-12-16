@@ -17,8 +17,8 @@ Instrument tuner in C3. Runs on **Android** and Linux (Wayland).
 ```sh
 c3c build linux             # build/c3tuner
 c3c test linux
-c3c build apk --trust=full  # build/c3tuner.apk
-adb install -r build/c3tuner.apk
+c3c build apk --trust=full  # build/c3tuner-arm64-v8a.apk
+adb install -r build/c3tuner-arm64-v8a.apk
 ```
 
 The SDK paths used by the `apk` target are set in `project.json`.

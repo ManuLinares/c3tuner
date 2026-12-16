@@ -89,7 +89,7 @@ jobs:
       - name: Build Android APK
         run: |
           c3c build apk --trust=full
-          cp build/c3tuner.apk dist/c3tuner.apk
+          cp build/c3tuner-arm64-v8a.apk dist/c3tuner-arm64-v8a.apk
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v7
