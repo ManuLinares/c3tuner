@@ -35,8 +35,7 @@
 				"$BUILD_TOOLS/aapt2 link -o build/apk/base.apk --manifest resources/android/AndroidManifest.xml -I $ANDROID_JAR build/apk/res.zip",
 				"cd build/apk && zip -q -r base.apk lib",
 				"$BUILD_TOOLS/zipalign -P 16 -f 4 build/apk/base.apk build/apk/aligned.apk",
-				"test -f build/debug.keystore || keytool -genkeypair -keystore build/debug.keystore -storepass android -keypass android -alias debug -keyalg RSA -keysize 2048 -validity 10000 -dname CN=c3tuner-debug",
-				"$BUILD_TOOLS/apksigner sign --ks build/debug.keystore --ks-pass pass:android --out build/c3tuner.apk build/apk/aligned.apk"
+				"$BUILD_TOOLS/apksigner sign --ks \"$HOME/.android/debug.keystore\" --ks-pass pass:android --out build/c3tuner.apk build/apk/aligned.apk"
 			]
 		}
 	},

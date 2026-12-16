@@ -70,6 +70,22 @@ jobs:
           sudo ln -s "$BUILD_TOOLS_DIR" /opt/android-sdk/build-tools/37.0.0
           sudo ln -s "$ANDROID_JAR_FILE" /opt/android-sdk/platforms/android-37.2/android.jar
 
+      - name: Restore Debug Keystore
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$DEBUG_KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > "$HOME/.android/debug.keystore"
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          else
+            echo "Missing ANDROID_DEBUG_KEYSTORE_BASE64 secret" >&2
+            exit 1
+          fi
+
       - name: Build Android APK
         run: |
           c3c build apk --trust=full

@@ -22,6 +22,11 @@ adb install -r build/c3tuner.apk
 ```
 
 The SDK paths used by the `apk` target are set in `project.json`.
+It signs with `~/.android/debug.keystore` (password `android`). If missing:
+
+```sh
+mkdir -p ~/.android && keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+```
 
 ## Usage
 
