@@ -20,11 +20,11 @@ fn Wav? decode_wav(char[] data, Allocator allocator = mem)
 	int sample_rate;
 	int bits;
 	char[] payload;
-	sz pos     =  12;
+	long pos = 12;
 	while (pos + 8 <= data.len)
 	{
 		char[] id = data[pos:4];
-		sz size   = bitorder::read(data[pos + 4:4], UIntLE);
+		long size = bitorder::read(data[pos + 4:4], UIntLE);
 		pos += 8;
 		if (pos + size > data.len) size = data.len - pos;
 		switch (id)
@@ -33,7 +33,7 @@ fn Wav? decode_wav(char[] data, Allocator allocator = mem)
 				if (size < 16) return INVALID_WAV~;
 				format = bitorder::read(data[pos:2], UShortLE);
 				channels = bitorder::read(data[pos + 2:2], UShortLE);
-				sample_rate = (int)bitorder::read(data[pos + 4:4], UIntLE);
+				sample_rate = bitorder::read(data[pos + 4:4], IntLE);
 				bits = bitorder::read(data[pos + 14:2], UShortLE);
 				if (format == 0xFFFE && size >= 26) format = bitorder::read(data[pos + 24:2], UShortLE);
 			case "data":
@@ -41,7 +41,7 @@ fn Wav? decode_wav(char[] data, Allocator allocator = mem)
 		}
 		pos += size + (size & 1);
 	}
-	if (format < 0 || channels <= 0 || !payload.len) return INVALID_WAV~;
+	if (format < 0 || channels <= 0 || sample_rate <= 0 || !payload.len) return INVALID_WAV~;
 	if (!(format == 1 && (bits == 8 || bits == 16 || bits == 24 || bits == 32)) && !(format == 3 && (bits == 32 || bits == 64))) return UNSUPPORTED_WAV~;
 
 	sz bytes    = bits / 8;
